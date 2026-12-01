@@ -17,7 +17,7 @@
   const maps = () => [...document.querySelectorAll('#mapsList li .nm')].map(e => e.textContent);
   const cases = () => [...document.querySelectorAll('#caseList li .nm')].map(e => e.textContent);
   const dlgOk = async fill => { await until(() => document.querySelector('#dlg').open, 'the dialog'); if (fill) fill(document.querySelector('#dlgBody')); document.querySelector('#dlgOk').click(); };
-  const shown = () => gSiteData && !gBusy && act('join') && !gPlants.some(p => p.status.state === 'checking');   // the card is drawn with the result of the check
+  const shown = () => gSiteData && !gBusy && (act('addplant') || act('join')) && !gPlants.some(p => p.status.state === 'checking');   // the card is drawn with the result of the check
   const settled = n => until(() => plant(n) && plant(n).active && shown(), n + ' selected and checked');
   const list = () => gPlants.map(p => p.name + (p.active ? '*' : '') + ' ' + p.status.state + (p.checked ? ' todo=' + p.todo : ''));
   try {
@@ -42,7 +42,7 @@
     await post('/api/case', { id: 'case-plant-a', name: 'Case of plant A', step: 1, reached: 1, status: 'open', updated: new Date().toISOString(), hours: 24, robot: '', box: [0, 0, 5, 5], map: '' });
     await gCases();
     // B: add a plant; it gets its own, empty folder
-    act('join').click(); await dlgOk(b => { b.querySelector('input').value = q.get('b'); });
+    ok(!act('join'), 'a plant that has its server must not offer Join a site'); act('addplant').click(); await dlgOk(b => { b.querySelector('input').value = q.get('b'); });
     await settled('Test B'); await w(200); res.afterAdd = list(); res.folderB = S.state.workspace;
     ok(S.state.workspace !== wsA && /plants.Test B$/.test(S.state.workspace), 'plant B did not get its own folder: ' + S.state.workspace);
     ok(maps().length === 0 && !cases().includes('Case of plant A') && S.A === null, 'plant B shows things of plant A: ' + maps() + ' / ' + cases());

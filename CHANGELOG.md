@@ -8,6 +8,14 @@ To publish a version: change `Version` in `app\app.go`, add a section at the top
 `## <version> · <date> · by <your GitHub name>`, commit, then push a tag `v<version>`. GitHub builds the
 exe and publishes the release by itself, with your name and the list of commits on the release page.
 
+## 1.10.1 · 2026-12-01 · by yashwanta
+
+- **"Join a site" is back for a plant that has no server yet.** It gives the AMR Health server to
+  the selected plant and leaves its maps, cases and recordings where they are. In 1.10.0 the only
+  button was Add plant, which made a second plant instead.
+- **Add plant** is always there beside it and always makes another plant with its own folder.
+- A server that already belongs to another plant on the list is refused for "Join a site".
+
 ## 1.10.0 · 2026-12-01 · by yashwanta
 
 - **Several plants.** The card on the Guided tab now lists your plants. Click one to work on it:

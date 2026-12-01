@@ -126,7 +126,7 @@ func TestPlantsAddSelectRenameRemove(t *testing.T) {
 		t.Fatalf("first start: %+v", p)
 	}
 	// the first plant: the empty workspace joins it, no new folder
-	info, added, err := a.AddPlant(context.Background(), alpha.URL)
+	info, added, err := a.AddPlant(context.Background(), alpha.URL, false)
 	if err != nil || !added || info.Plant != "Alpha" {
 		t.Fatalf("add Alpha: %v %v %+v", err, added, info)
 	}
@@ -138,7 +138,7 @@ func TestPlantsAddSelectRenameRemove(t *testing.T) {
 		t.Fatal(err)
 	}
 	// a second plant gets its own folder; the first one is not touched
-	if _, added, err = a.AddPlant(context.Background(), beta.URL); err != nil || !added {
+	if _, added, err = a.AddPlant(context.Background(), beta.URL, false); err != nil || !added {
 		t.Fatalf("add Beta: %v %v", err, added)
 	}
 	b := view(t, a, "Beta")
@@ -165,7 +165,7 @@ func TestPlantsAddSelectRenameRemove(t *testing.T) {
 	s := readSite(b.Workspace)
 	s.HealthURL = beta2.URL
 	writeSite(b.Workspace, s)
-	if _, added, err = a.AddPlant(context.Background(), beta2.URL); err != nil || added {
+	if _, added, err = a.AddPlant(context.Background(), beta2.URL, false); err != nil || added {
 		t.Fatalf("add Beta again: %v %v", err, added)
 	}
 	if ps, _ := a.Plants(); len(ps) != 2 || !view(t, a, "Beta").Active {
@@ -284,6 +284,50 @@ func TestPlantsCheckInParallel(t *testing.T) {
 	}
 }
 
+// "Join a site" on a plant that has maps and cases but no server yet: the server becomes THIS
+// plant's, in its own folder, and nothing of it is moved. A server of another plant is refused.
+func TestPlantsJoinSiteHere(t *testing.T) {
+	a, tmp := plantApp(t)
+	alpha, beta := standIn(t, "Alpha site"), standIn(t, "Beta")
+	ws := filepath.Join(tmp, "Alpha")
+	os.MkdirAll(filepath.Join(ws, "maps"), 0755)
+	os.WriteFile(filepath.Join(ws, "maps", "ALPHA_v1.smap"), []byte("x"), 0644)
+	if err := writeSite(ws, Site{FleetSSH: "reader@10.0.0.76", Plant: "Alpha"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.SetWorkspace(ws); err != nil {
+		t.Fatal(err)
+	}
+	// with data in it, Add plant makes another plant and leaves this one alone
+	if _, added, err := a.AddPlant(context.Background(), beta.URL, false); err != nil || !added || samePath(a.Cfg.Workspace, ws) {
+		t.Fatalf("add Beta: %v %v, folder %s", err, added, a.Cfg.Workspace)
+	}
+	if s := readSite(ws); s.HealthURL != "" {
+		t.Fatalf("Add plant gave the other plant's server to Alpha: %+v", s)
+	}
+	if err := a.SelectPlant(view(t, a, "Alpha").ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := a.AddPlant(context.Background(), beta.URL, true); err == nil || readSite(ws).HealthURL != "" {
+		t.Fatalf("Beta's server was accepted as Alpha's (err %v)", err)
+	}
+	info, added, err := a.AddPlant(context.Background(), alpha.URL, true)
+	if err != nil || !added || info.Plant != "Alpha site" {
+		t.Fatalf("join here: %v %v %+v", err, added, info)
+	}
+	p := view(t, a, "Alpha")
+	s := readSite(ws)
+	if !p.Active || !samePath(p.Workspace, ws) || p.Server != alpha.URL || s.FleetSSH != "reader@10.0.0.76" || s.Plant != "Alpha site" || len(a.listMaps("maps")) != 1 {
+		t.Fatalf("after joining here: %+v, site %+v", p, s)
+	}
+	if ps, _ := a.Plants(); len(ps) != 2 {
+		t.Fatalf("joining here made another plant: %+v", ps)
+	}
+	if _, _, err := a.AddPlant(context.Background(), standIn(t, "Other").URL, true); err == nil {
+		t.Fatal("a second server was given to a plant that has one")
+	}
+}
+
 // A one-off run (--workspace) leaves the saved workspace and the plant list alone.
 func TestPlantsOneOffRun(t *testing.T) {
 	a, tmp := plantApp(t)
@@ -299,7 +343,7 @@ func TestPlantsOneOffRun(t *testing.T) {
 	if !once || len(ps) != 1 || !ps[0].Active || !samePath(ps[0].Workspace, filepath.Join(tmp, "one-off")) {
 		t.Fatalf("one-off run: %+v once=%v", ps, once)
 	}
-	if _, _, err := a.AddPlant(context.Background(), standIn(t, "X").URL); err == nil {
+	if _, _, err := a.AddPlant(context.Background(), standIn(t, "X").URL, false); err == nil {
 		t.Fatal("a plant was added in a one-off run")
 	}
 	if err := a.saveCfg(); err != nil {

@@ -209,13 +209,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.Chat.Reset()
 		jsonOut(w, map[string]string{"workspace": a.Cfg.Workspace})
 	case "/api/plants/add":
-		var q struct{ Text string }
+		var q struct {
+			Text string
+			Here bool // "Join a site": give the server to the selected plant
+		}
 		if err := body(r, &q); err != nil {
 			fail(w, 400, err)
 			return
 		}
 		was := a.Cfg.Workspace
-		info, added, err := a.AddPlant(r.Context(), q.Text)
+		info, added, err := a.AddPlant(r.Context(), q.Text, q.Here)
 		if err != nil {
 			fail(w, 400, err)
 			return

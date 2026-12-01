@@ -371,9 +371,15 @@ func newPlantDir(name string) (string, error) {
 // AddPlant adds a plant from its AMR Health server's address or a site file, and selects it. The
 // server is asked who it is before anything is saved. A server that is on the list already is
 // just selected. added says whether a new plant was made.
-func (a *App) AddPlant(ctx context.Context, text string) (info fleet.Info, added bool, err error) {
+//
+// here = true is "Join a site" on the selected plant: the server is given to THIS plant, which must
+// not have one yet. Its folder with its maps, cases and recordings stays as it is.
+func (a *App) AddPlant(ctx context.Context, text string, here bool) (info fleet.Info, added bool, err error) {
 	if _, _, once := a.plantList(); once {
 		return info, false, errOnce
+	}
+	if here && a.Site().HealthURL != "" {
+		return info, false, fmt.Errorf("this plant has its AMR Health server already. To work on another plant, press Add plant")
 	}
 	f, info, err := probeSite(ctx, text)
 	if err != nil {
@@ -383,11 +389,15 @@ func (a *App) AddPlant(ctx context.Context, text string) (info fleet.Info, added
 	ps, active, _ := a.plantList()
 	for _, p := range ps {
 		if strings.EqualFold(strings.TrimRight(readSite(p.Workspace).HealthURL, "/"), f.HealthURL) {
+			if here {
+				return info, false, fmt.Errorf("that server is the one of the plant %q already. Select that plant, or give this plant's own server", p.Name)
+			}
 			return info, false, a.SelectPlant(p.ID)
 		}
 	}
-	// the selected plant is still empty and belongs to no site: this is its site (the first start)
-	if cur := a.Site(); active != "" && cur.HealthURL == "" && len(a.listMaps("maps")) == 0 && len(a.listMaps("candidates")) == 0 && len(a.listDrives()) == 0 && len(a.Cases()) == 0 {
+	// "Join a site" on the selected plant; or Add plant while the selected plant is still empty and
+	// belongs to no site (the first start): the server becomes this plant's
+	if cur := a.Site(); active != "" && cur.HealthURL == "" && (here || (len(a.listMaps("maps")) == 0 && len(a.listMaps("candidates")) == 0 && len(a.listDrives()) == 0 && len(a.Cases()) == 0)) {
 		cur.HealthURL, cur.HealthInsecure, cur.Plant = f.HealthURL, f.HealthInsecure, info.Plant
 		if f.FleetSSH != "" && cur.FleetSSH == "" {
 			cur.FleetSSH = f.FleetSSH
