@@ -314,7 +314,8 @@ let gBusy = false;
 async function gRun(tool, args, retry) {
   if (gBusy || busy) { toast('Another analysis is still running.'); return null; }
   gBusy = true; busy = true; for (const b of $$('#tab-guided button')) b.disabled = true;
-  try { return await run(tool, args); } catch (e) { if (/sign in to AMR Health/i.test(e.message)) { out('AMR Health', 'This AMR Health server asks for a sign-in before it gives out stored laser scans. Any AMR Health user will do; it does not have to be an administrator.'); setTimeout(() => gHealthLogin(retry), 50); } else out(tool.replace(/_/g, ' ') + ' — did not run', e.message); return null; }
+  try { return await run(tool, args); } catch (e) { if (tool === 'site_setup' && e.message === 'stopped') return null;   // stopped because another plant was selected
+    if (/sign in to AMR Health/i.test(e.message)) { out('AMR Health', 'This AMR Health server asks for a sign-in before it gives out stored laser scans. Any AMR Health user will do; it does not have to be an administrator.'); setTimeout(() => gHealthLogin(retry), 50); } else out(tool.replace(/_/g, ' ') + ' — did not run', e.message); return null; }
   finally { gBusy = false; busy = false; for (const b of $$('#tab-guided button')) b.disabled = false; }
 }
 $('#tab-guided').addEventListener('click', async ev => {
@@ -329,6 +330,9 @@ $('#tab-guided').addEventListener('click', async ev => {
     case 'site': return $('#histSite').click();
     case 'join': return gJoinDialog();
     case 'sitecheck': gSiteData = null; gRender(); return gSite(false);
+    case 'checkall': return gPlantsCheck();
+    case 'prename': return gPlantRename();
+    case 'premove': return gPlantRemove();
     case 'share': { try { const t = await (await fetch('/api/site/share')).text(); if (t.trim()[0] !== '{') throw new Error(JSON.parse(t).error || 'not joined'); const r = await api('/api/save?name=' + encodeURIComponent('drishti-site.json'), { method: 'POST', body: t }); out('share this site', 'Saved: ' + r.file + '\n\nGive this file to a colleague. They put it in the same folder as DrishtiMap.exe before the first start, or press Join a site and open it.\nIt holds the server address and the plant name. No password is in it. It is internal: do not post it publicly.\n\n' + t); post('/api/open', { what: 'results' }); } catch (e) { out('share this site', e.message); } return; }
     case 'find': return gFind();
     case 'rec': G.recRobot = $('#gRecRobot').value; return recordDlg(G.recRobot);
@@ -360,36 +364,87 @@ function gWaitBox() { const t = setInterval(() => { if (S.draw.mode !== 'box') {
 
 // the step bar is shown only with the Guided tab
 for (const b of $$('.tabs button')) b.addEventListener('click', () => { $('#gSteps').classList.toggle('hidden', b.dataset.tab !== 'guided'); if (b.dataset.tab === 'guided') gRender(); else { S.gEv = null; draw(); } });
-let gSiteData = null;
+// ---- plants: each plant is a name and its own workspace folder. The card shows the list with what each
+// plant's server answered last, and the full check of the selected plant.
+let gSiteData = null, gPlants = null, gPlantsOnce = false, gPlantT = 0, gSiteGen = 0;
+const gPlantCur = () => (gPlants || []).find(p => p.active);
+function gPlantChips() {
+  return (gPlants || []).map(p => {
+    const st = (p.status || {}).state, todo = p.checked && p.todo ? p.todo + ' to do' : '';
+    const note = st === 'checking' ? 'checking …' : st === 'down' ? 'unreachable' : st === 'none' ? 'not joined' : st === 'ok' ? (todo || 'connected') : todo;
+    const tip = [p.server || 'no AMR Health server yet', (p.status || {}).text || 'not asked yet', todo ? todo + ' at the last full check' : '', 'folder: ' + p.workspace, p.active ? '' : 'click to select'].filter(Boolean).join('\n');
+    return `<span class="chip${p.active ? ' on' : ''}" data-plant="${esc(p.id)}" title="${esc(tip)}"><i class="pd ${st === 'ok' ? 'ok' : st === 'down' ? 'bad' : st === 'checking' ? 'chk' : ''}"></i>${esc(p.name)}${note ? ' <small>· ' + note + '</small>' : ''}</span>`;
+  }).join('');
+}
+async function gPlantsLoad() {
+  const first = !gPlants;
+  try { const r = await api('/api/plants'); gPlants = r.plants || []; gPlantsOnce = !!r.once; } catch (e) { return; }
+  const bar = $('#gPlantBar'); if (first && G && G.step === 0 && !gBusy) gRender(); else if (bar) bar.innerHTML = gPlantChips();
+  clearTimeout(gPlantT); if (gPlants.some(p => p.status.state === 'checking')) gPlantT = setTimeout(gPlantsLoad, 500);
+}
+const gPlantsCheck = () => post('/api/plants/check', {}).then(gPlantsLoad).catch(() => { });   // every plant at once, a few seconds each at most; nothing waits for it
 function gSiteCard() {
-  const d = gSiteData, joined = d && d.server;
-  if (!d) return '<div class="gcard"><b>This site</b><p class="dim">Checking …</p></div>';
+  const d = gSiteData, joined = d && d.server, cur = gPlantCur(), many = (gPlants || []).length > 1;
+  const bar = `<div class="chips" id="gPlantBar">${gPlantChips()}</div>`;
+  const manage = gPlantsOnce ? '' : `<button data-act="prename" title="Change what this plant is called here">Rename …</button><button data-act="premove" title="Take this plant off the list. Its folder with maps, cases and recordings stays on this PC.">Remove …</button>`;
+  const title = `<b>Plant${cur ? ': ' + esc(cur.name) : d && d.plant ? ': ' + esc(d.plant) : ''}</b>`;
+  if (!d) return `<div class="gcard">${title}${bar}<p class="dim">Checking …</p></div>`;
   const fix = r => r.fix === 'join' ? ' <button class="link" data-act="join">Join a site …</button>' : r.fix === 'signin' ? ' <button class="link" data-act="hlogin">Sign in …</button>' : r.fix === 'history' ? ' <button class="link" data-act="site">History sources …</button>' : '';
   const bad = d.rows.filter(r => !r.ok).length;
-  return `<div class="gcard${joined ? '' : ' verdict v-map'}"><b>This site${d.plant ? ': ' + esc(d.plant) : ''}</b> ${joined ? `<span class="rate ${bad ? '' : 'high'}">${bad ? bad + ' TO DO' : 'READY'}</span>` : ''}
+  const add = gPlantsOnce ? (joined ? 'Join another site …' : 'Join a site …') : (joined || many ? 'Add plant …' : 'Join a site …');
+  return `<div class="gcard${joined ? '' : ' verdict v-map'}">${title} ${joined ? `<span class="rate ${bad ? '' : 'high'}">${bad ? bad + ' TO DO' : 'READY'}</span>` : ''}${bar}
    <table class="gt">${d.rows.map(r => `<tr><td class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '✔' : '✘'}</td><td>${esc(r.item)}</td><td class="${r.ok ? 'dim' : ''}">${esc(r.text)}${fix(r)}</td></tr>`).join('')}</table>
-   <div class="row"><button class="${joined ? '' : 'primary'}" data-act="join">${joined ? 'Join another site …' : 'Join a site …'}</button>${joined ? '<button data-act="share" title="Writes a small file a colleague can open with Join a site. No password is in it.">Share this site</button><button data-act="sitecheck">Check again</button>' : ''}</div></div>`;
+   <div class="row wrap"><button class="${joined ? '' : 'primary'}" data-act="join" title="Add a plant from the address of its AMR Health server, or from a site file">${add}</button>${manage}${joined ? '<button data-act="share" title="Writes a small file a colleague can open with Add plant. No password is in it.">Share this site</button><button data-act="sitecheck" title="Run the full check of the selected plant again">Check again</button>' : ''}${many ? '<button data-act="checkall" title="Ask every plant\'s server whether it answers. All at once; a server that is not reachable does not hold up the others.">Check all plants</button>' : ''}</div></div>`;
 }
 async function gSite(auto) {
+  const gen = gSiteGen;
   try {
-    if (auto) { const a = await post('/api/site/auto', {}); if (a.joined) toast(a.joined); }
+    if (auto) { const a = await post('/api/site/auto', {}); if (a.joined) { toast(a.joined); gPlantsLoad(); } }
     const had = S.ws.robots.length + allMaps().length;
-    const r = await gRun('site_setup', {}); if (!r) return;
-    gSiteData = r.data; await refresh();
+    const r = await gRun('site_setup', {}); if (!r || gen !== gSiteGen) return;   // another plant was selected meanwhile
+    gSiteData = r.data; await refresh(); gPlantsLoad();
     if (S.ws.robots.length + allMaps().length !== had || !S.A) { const m = allMaps(); if (m.length && !S.A) { G.map = G.map || m[m.length - 1]; await showMap(G.map); } }
     if (G.step === 0) gRender();
     if (auto && !gSiteData.server && !S.ws.maps.length && !S.ws.drives.length && !location.search.includes('help=')) openHelp('README');   // first start, and no site to join by itself
-  } catch (e) { gSiteData = { rows: [{ item: 'Site', ok: false, text: e.message }] }; if (G.step === 0) gRender(); }
+  } catch (e) { if (gen !== gSiteGen) return; gSiteData = { rows: [{ item: 'Site', ok: false, text: e.message }] }; if (G.step === 0) gRender(); }
 }
+// the selected plant changed: everything on screen belonged to the other plant's folder
+async function gPlantChanged() {
+  gSiteGen++; gSiteData = null; S.A = S.B = null; S.ov = {}; S.gEv = null; S.drive = ''; G = gNew();
+  await refresh(); await gPlantsLoad(); panelLoad(); loadChat(true); gCases(); gRender(); draw();
+  for (let i = 0; i < 60 && gBusy; i++) await new Promise(r => setTimeout(r, 100));   // the stopped check of the other plant is still unwinding
+  gSite(false);
+}
+async function gPlantSelect(id) {
+  if (S.ed) return toast('Save or cancel the map edit first.');
+  try { await post('/api/plants/select', { id }); } catch (e) { return out('plant', e.message); }
+  await gPlantChanged();
+}
+$('#tab-guided').addEventListener('click', ev => { const c = ev.target.closest('[data-plant]'); if (c && !c.classList.contains('on')) gPlantSelect(c.dataset.plant); });
 function gJoinDialog() {
+  const adding = !gPlantsOnce && (gSiteData && gSiteData.server || (gPlants || []).length > 1), word = adding ? 'Add plant' : 'Join a site';
   const [l1, addr] = field('Address of the plant\'s AMR Health server', { placeholder: '10.0.0.27 or https://amrhealth.example' });
   const file = el('input', { type: 'file', accept: '.json,.drishti-site' }), l2 = el('label', {}, 'or open a site file a colleague gave you', file);
   file.onchange = async () => { if (file.files[0]) addr.value = await file.files[0].text(); };
-  dialog('Join a site', el('div', {}, l1, l2, el('p', { textContent: 'That is all that is needed. The program asks the server which plant it is, fills in the robots, and copies the current map from a robot. It only reads; no password is asked for this.' })), 'Join', async () => {
-    const r = await post('/api/site/join', { text: addr.value }); toast('Joined ' + r.plant + ' (AMR Health ' + r.version + ')'); gSiteData = null; gRender(); await gSite(false);
+  const more = adding ? ' The plant gets its own folder for its maps, cases and recordings; the plants you have stay as they are.' : '';
+  dialog(word, el('div', {}, l1, l2, el('p', { textContent: 'That is all that is needed. The program asks the server which plant it is, fills in the robots, and copies the current map from a robot. It only reads; no password is asked for this.' + more })), adding ? 'Add' : 'Join', async () => {
+    if (gPlantsOnce) { const r = await post('/api/site/join', { text: addr.value }); toast('Joined ' + r.plant + ' (AMR Health ' + r.version + ')'); gSiteData = null; gRender(); return gSite(false); }
+    const r = await post('/api/plants/add', { text: addr.value }); toast((r.added ? 'Added ' : 'Selected ') + r.plant + ' (AMR Health ' + r.version + ')'); await gPlantChanged();
   });
 }
-function gStart() { G = gNew(); gCases(); gRender(); gSite(true); }
+function gPlantRename() {
+  const p = gPlantCur(); if (!p) return;
+  const [l, name] = field('Name of this plant in the list', { value: p.name, maxLength: 60 });
+  dialog('Rename plant', el('div', {}, l, el('p', { textContent: 'Only the name shown here changes. The folder and the server stay the same.' })), 'Rename', async () => { await post('/api/plants/rename', { id: p.id, name: name.value }); await gPlantsLoad(); gRender(); });
+}
+function gPlantRemove() {
+  const p = gPlantCur(); if (!p) return;
+  const forget = el('input', { type: 'checkbox' });
+  dialog('Remove plant', el('div', {}, el('p', { textContent: 'Take "' + p.name + '" off the list?' }), el('p', { textContent: 'Nothing is deleted. Its folder with the maps, cases and recordings stays on this PC: ' + p.workspace }), el('label', { className: 'row' }, forget, 'also forget the sign-in stored for its AMR Health server')), 'Remove', async () => {
+    const r = await post('/api/plants/remove', { id: p.id, forget: forget.checked }); out('remove plant', '"' + p.name + '" is off the list.\nIts folder was not touched: ' + r.folder + '\nTo get it back, press Workspace at the top and give that folder.'); await gPlantChanged();
+  });
+}
+function gStart() { G = gNew(); gCases(); gRender(); gPlantsLoad().then(gPlantsCheck); gSite(true); }
 // start-up link used by the page test: ?gbox=x0,y0,x1,y1&gfrom=..&gto=..&grobot=..&gstep=3&gdrives=a,b&gvers=m1,m2
 async function gAuto(q) {
   G = gNew(); G.box = q.get('gbox').split(',').map(Number); G.hours = 0; G.from = q.get('gfrom'); G.to = q.get('gto'); G.robot = q.get('grobot') || ''; G.map = S.A ? S.A.name : '';

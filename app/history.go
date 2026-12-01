@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -22,16 +23,22 @@ type Site struct {
 }
 
 // Site reads the workspace's history settings.
-func (a *App) Site() Site {
+func (a *App) Site() Site { return readSite(a.Cfg.Workspace) }
+
+// readSite reads the site settings of a workspace folder.
+func readSite(dir string) Site {
 	var s Site
-	if b, err := os.ReadFile(a.ws("site.json")); err == nil {
+	if b, err := os.ReadFile(filepath.Join(dir, "site.json")); err == nil {
 		json.Unmarshal(b, &s)
 	}
 	return s
 }
 
 // SaveSite stores the workspace's history settings after checking them.
-func (a *App) SaveSite(s Site) error {
+func (a *App) SaveSite(s Site) error { return writeSite(a.Cfg.Workspace, s) }
+
+// writeSite stores the site settings of a workspace folder after checking them.
+func writeSite(dir string, s Site) error {
 	s.FleetSSH, s.LogDir, s.HealthURL, s.Plant = strings.TrimSpace(s.FleetSSH), strings.TrimSpace(s.LogDir), strings.TrimSpace(s.HealthURL), strings.TrimSpace(s.Plant)
 	if s.FleetSSH != "" {
 		if err := (fleet.Source{SSH: s.FleetSSH, LogDir: s.LogDir}).Check(); err != nil {
@@ -47,7 +54,7 @@ func (a *App) SaveSite(s Site) error {
 		return fmt.Errorf("plant name is too long")
 	}
 	b, _ := json.MarshalIndent(s, "", "  ")
-	return os.WriteFile(a.ws("site.json"), b, 0600)
+	return os.WriteFile(filepath.Join(dir, "site.json"), b, 0600)
 }
 
 func parseWhen(s string) (time.Time, error) {

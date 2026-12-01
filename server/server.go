@@ -187,12 +187,67 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400, fmt.Errorf("give the full path of a folder, for example D:\\Maps\\Plant1"))
 			return
 		}
-		if err := a.SetWorkspace(q.Path); err != nil {
+		if err := a.UseFolder(q.Path); err != nil {
 			fail(w, 400, err)
 			return
 		}
 		s.Chat.Reset()
 		jsonOut(w, map[string]string{"workspace": a.Cfg.Workspace})
+	case "/api/plants":
+		ps, once := a.Plants()
+		jsonOut(w, map[string]any{"plants": ps, "once": once})
+	case "/api/plants/check":
+		a.CheckPlants() // returns at once; /api/plants shows the answers as they come
+		jsonOut(w, map[string]bool{"ok": true})
+	case "/api/plants/select":
+		var q struct{ ID string }
+		body(r, &q)
+		if err := a.SelectPlant(q.ID); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		s.Chat.Reset()
+		jsonOut(w, map[string]string{"workspace": a.Cfg.Workspace})
+	case "/api/plants/add":
+		var q struct{ Text string }
+		if err := body(r, &q); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		was := a.Cfg.Workspace
+		info, added, err := a.AddPlant(r.Context(), q.Text)
+		if err != nil {
+			fail(w, 400, err)
+			return
+		}
+		if a.Cfg.Workspace != was {
+			s.Chat.Reset()
+		}
+		jsonOut(w, map[string]any{"plant": info.Plant, "version": info.Version, "added": added})
+	case "/api/plants/rename":
+		var q struct{ ID, Name string }
+		body(r, &q)
+		if err := a.RenamePlant(q.ID, q.Name); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		jsonOut(w, map[string]bool{"ok": true})
+	case "/api/plants/remove":
+		var q struct {
+			ID     string
+			Forget bool
+		}
+		body(r, &q)
+		was := a.Cfg.Workspace
+		folder, err := a.RemovePlant(q.ID, q.Forget)
+		if err != nil {
+			fail(w, 400, err)
+			return
+		}
+		if a.Cfg.Workspace != was {
+			s.Chat.Reset()
+		}
+		jsonOut(w, map[string]string{"folder": folder, "workspace": a.Cfg.Workspace})
 	case "/api/robots":
 		var q []app.Robot
 		if err := body(r, &q); err != nil {

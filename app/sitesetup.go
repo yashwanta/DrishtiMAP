@@ -58,11 +58,32 @@ var urlish = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]*(:\d+)?$`)
 // JoinSite points this workspace at an AMR Health server. text is a site file's content, or just
 // the server's address. The server is asked who it is before anything is saved.
 func (a *App) JoinSite(ctx context.Context, text string) (fleet.Info, error) {
+	f, info, err := probeSite(ctx, text)
+	if err != nil {
+		return info, err
+	}
+	s := a.Site()
+	s.HealthURL, s.HealthInsecure, s.Plant = f.HealthURL, f.HealthInsecure, info.Plant
+	if f.FleetSSH != "" && s.FleetSSH == "" {
+		s.FleetSSH = f.FleetSSH
+	}
+	a.addProviders(f.Providers)
+	if err := a.SaveSite(s); err != nil {
+		return info, err
+	}
+	a.plantJoined(info.Plant)
+	return info, nil
+}
+
+// probeSite reads what the user gave (a site file's content, or just the server's address) and
+// asks that server who it is. Nothing is saved. The returned file has the address as it is to be
+// stored, and says whether the server's own certificate had to be accepted.
+func probeSite(ctx context.Context, text string) (SiteFile, fleet.Info, error) {
 	text = strings.TrimSpace(strings.TrimPrefix(text, "\xef\xbb\xbf"))
 	var f SiteFile
 	if strings.HasPrefix(text, "{") {
 		if err := json.Unmarshal([]byte(text), &f); err != nil || f.HealthURL == "" {
-			return fleet.Info{}, fmt.Errorf("that is not a DRISHTI Map site file")
+			return f, fleet.Info{}, fmt.Errorf("that is not a DRISHTI Map site file")
 		}
 	} else {
 		if urlish.MatchString(text) {
@@ -72,7 +93,7 @@ func (a *App) JoinSite(ctx context.Context, text string) (fleet.Info, error) {
 	}
 	h := fleet.Health{URL: f.HealthURL, Insecure: f.HealthInsecure}
 	if err := h.Check(); err != nil {
-		return fleet.Info{}, err
+		return f, fleet.Info{}, err
 	}
 	c, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
@@ -83,15 +104,10 @@ func (a *App) JoinSite(ctx context.Context, text string) (fleet.Info, error) {
 		info, err = h.Info(c)
 	}
 	if err != nil {
-		return info, err
+		return f, info, err
 	}
-	s := a.Site()
-	s.HealthURL, s.HealthInsecure, s.Plant = strings.TrimRight(f.HealthURL, "/"), h.Insecure, info.Plant
-	if f.FleetSSH != "" && s.FleetSSH == "" {
-		s.FleetSSH = f.FleetSSH
-	}
-	a.addProviders(f.Providers)
-	return info, a.SaveSite(s)
+	f.HealthURL, f.HealthInsecure = strings.TrimRight(strings.TrimSpace(f.HealthURL), "/"), h.Insecure
+	return f, info, nil
 }
 
 // addProviders takes the AI connections of a site file into this user's settings: new ones are
@@ -244,6 +260,9 @@ func (a *App) siteSetup(c *Ctx) (*Result, error) {
 			}
 			fmt.Fprintf(&b, "  %s%-22s %s\n", mark, r.Item, r.Text)
 		}
+		if c.Err() == nil { // a check that was stopped half-way says nothing about the plant
+			a.notePlantCheck(site.HealthURL != "", rows)
+		}
 		return &Result{Summary: b.String(), Data: map[string]any{"rows": rows, "plant": site.Plant, "server": site.HealthURL}}, nil
 	}
 	if site.HealthURL == "" {
@@ -252,15 +271,20 @@ func (a *App) siteSetup(c *Ctx) (*Result, error) {
 	}
 	h := fleet.Health{URL: site.HealthURL, Plant: site.Plant, Insecure: site.HealthInsecure}
 	c.prog(0.05, "asking the AMR Health server")
-	info, err := h.Info(c)
+	// a short wait: a server that is not reachable must not hold up the window (the data requests
+	// further down keep the long one)
+	ic, icancel := context.WithTimeout(c, siteAnswerWait)
+	info, err := h.Info(ic)
+	icancel()
 	if err != nil {
-		add("AMR Health server", false, err.Error()+" Is this PC on the plant network (VPN)?", "network")
+		add("AMR Health server", false, noAnswerText(err, siteAnswerWait)+" Is this PC on the plant network (VPN)?", "network")
 		return done()
 	}
 	if site.Plant == "" && info.Plant != "" {
 		site.Plant = info.Plant
 		h.Plant = info.Plant
 		a.SaveSite(site)
+		a.plantJoined(info.Plant)
 	}
 	add("AMR Health server", true, fmt.Sprintf("%s, version %s, at %s", info.Plant, info.Version, site.HealthURL), "")
 

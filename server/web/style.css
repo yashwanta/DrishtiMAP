@@ -182,6 +182,13 @@ body.helpwin #gSteps{display:none}
 #tab-guided .chips{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}
 #tab-guided .chip{padding:3px 10px;border:1px solid var(--line);border-radius:14px;cursor:pointer}
 #tab-guided .chip.on{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+#tab-guided .chip[data-plant]{display:inline-flex;align-items:center;white-space:nowrap}
+#tab-guided .chip small{font-weight:400;opacity:.85;margin-left:4px}
+#tab-guided .chip .pd{width:8px;height:8px;border-radius:50%;background:#6b7280;margin-right:6px;flex:none}
+#tab-guided .chip .pd.ok{background:#4ade80}#tab-guided .chip .pd.bad{background:#f87171}
+#tab-guided .chip .pd.chk{background:#facc15;animation:blink 1s infinite}
+#tab-guided .chip.on .pd{box-shadow:0 0 0 1.5px #111}
+#tab-guided .row.wrap{gap:6px;margin-top:8px}
 #tab-guided .gbar{height:9px;border-radius:5px;background:#252b36;overflow:hidden;display:flex;margin:5px 0}
 #tab-guided .gt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
 #tab-guided .gt th{text-align:left;color:var(--dim);font-weight:600;padding:3px 6px;border-bottom:1px solid var(--line)}

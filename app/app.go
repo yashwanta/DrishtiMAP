@@ -20,7 +20,7 @@ import (
 	"drishtimap/smap"
 )
 
-const Version = "1.9.0"
+const Version = "1.10.0"
 
 // Build details. The release build on GitHub fills them in (-ldflags -X); a build made on a PC
 // leaves them empty and the footer then says "local build".
@@ -50,6 +50,8 @@ type Config struct {
 	Active    string     `json:"activeProvider"`
 	// AMR Health sign-ins, one per server address; the password is encrypted for this Windows user
 	HealthLogins map[string]HealthLogin `json:"healthLogins,omitempty"`
+	// the plants this user works on, one workspace folder each; Workspace is the selected one's folder
+	Plants []Plant `json:"plants,omitempty"`
 }
 
 // Robot is an entry of the workspace's robot list.
@@ -77,6 +79,7 @@ type App struct {
 	arms          *armSet         // robots being watched for a box
 	ExeDir        string          // folder of the program, where a site file may lie
 	hTokAt        time.Time
+	pstat         map[string]PlantStatus // what each plant's server answered last, by plant id
 }
 
 type mapEntry struct {
@@ -124,14 +127,7 @@ func New(defaultWS string) (*App, error) {
 var savedWS string
 
 // UseWorkspaceOnce switches workspace for this run only.
-func (a *App) UseWorkspaceOnce(dir string) error {
-	keep := a.Cfg.Workspace
-	if err := a.SetWorkspace(dir); err != nil {
-		return err
-	}
-	savedWS = keep
-	return a.saveCfg()
-}
+func (a *App) UseWorkspaceOnce(dir string) error { return a.setWorkspace(dir, true) }
 
 func (a *App) saveCfg() error {
 	c := a.Cfg
@@ -142,8 +138,11 @@ func (a *App) saveCfg() error {
 	return os.WriteFile(a.cfgPath, b, 0600)
 }
 
-// SetWorkspace switches to a workspace folder and creates its subfolders.
-func (a *App) SetWorkspace(dir string) error {
+// SetWorkspace switches to a workspace folder and creates its subfolders. The folder is one plant:
+// when it is not in the plant list yet, it is added to it.
+func (a *App) SetWorkspace(dir string) error { return a.setWorkspace(dir, false) }
+
+func (a *App) setWorkspace(dir string, once bool) error {
 	dir = filepath.Clean(dir)
 	for _, s := range []string{"maps", "candidates", "drives", "results"} {
 		if err := os.MkdirAll(filepath.Join(dir, s), 0755); err != nil {
@@ -151,7 +150,14 @@ func (a *App) SetWorkspace(dir string) error {
 		}
 	}
 	a.mu.Lock()
-	savedWS = "" // chosen on purpose: remember it
+	if once {
+		if savedWS == "" {
+			savedWS = a.Cfg.Workspace // this run only: the settings keep the workspace and the plant list
+		}
+	} else {
+		savedWS = "" // chosen on purpose: remember it
+		a.ensurePlantLocked(dir)
+	}
 	a.Cfg.Workspace = dir
 	a.maps = map[string]*mapEntry{}
 	a.drive = nil

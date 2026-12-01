@@ -8,6 +8,26 @@ To publish a version: change `Version` in `app\app.go`, add a section at the top
 `## <version> · <date> · by <your GitHub name>`, commit, then push a tag `v<version>`. GitHub builds the
 exe and publishes the release by itself, with your name and the list of commits on the release page.
 
+## 1.10.0 · 2026-12-01 · by yashwanta
+
+- **Several plants.** The card on the Guided tab now lists your plants. Click one to work on it:
+  the change is immediate and uses what is saved, with no joining again. **Add plant** (was "Join
+  another site") adds one from its AMR Health server address or a site file; **Rename** and
+  **Remove** are new. Removing never deletes the plant's folder.
+- **Each plant has its own folder**, so its maps, cases, recordings and robots cannot mix with another
+  plant's. New plants are put under `Documents\DRISHTI Map\plants`. Giving a folder with
+  **Workspace** selects the plant that has it, or adds it as a plant.
+- **Your present workspace becomes the first plant by itself**, named after the site it is joined
+  to. No file is moved or changed.
+- **Each plant shows what its server answered last**: connected, unreachable, and the number of open
+  points at its last full check. **Check all plants** asks every server at the same time, with a
+  wait of 5 seconds each, so one unreachable plant no longer holds up the others. All are asked once
+  at the start.
+- **An unreachable server no longer blocks the window.** The full check gives up after 8 seconds
+  instead of a minute, and another plant can be selected while it is still trying.
+- A plant cannot be changed while an analysis, a recording or a map edit is running.
+- Sign-ins stay as they were: encrypted for this Windows user, filed under the server's address.
+
 ## 1.9.0 · 2026-12-01 · by yashwanta
 
 - **The lists float over the map.** Cases, maps, candidates, recordings and robots are now in a
