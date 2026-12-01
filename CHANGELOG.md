@@ -8,6 +8,15 @@ To publish a version: change `Version` in `app\app.go`, add a section at the top
 `## <version> · <date> · by <your GitHub name>`, commit, then push a tag `v<version>`. GitHub builds the
 exe and publishes the release by itself, with your name and the list of commits on the release page.
 
+## 1.9.0 · 2026-12-01 · by yashwanta
+
+- **The lists float over the map.** Cases, maps, candidates, recordings and robots are now in a
+  **Lists** panel on top of the map instead of a fixed column, so the map uses the full width.
+  Drag the panel by its title bar, drag its bottom right corner to resize it, press **–** to shrink
+  it to a small tab and click the tab to show it again. It always stays inside the window.
+- The panel's place, size and tab state are kept in the workspace (`ui.json`) and come back at the
+  next start.
+
 ## 1.8.2 · 2026-11-20 · by yashwanta
 
 - **Test connection explains a failure.** When the chosen model does not answer, the test tries it

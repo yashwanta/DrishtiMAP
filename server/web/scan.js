@@ -58,7 +58,7 @@ $('#scanSl').oninput = () => { scanStop(); $('#scanI').value = $('#scanSl').valu
 $('#scanI').onchange = () => { scanStop(); scanLoad(+$('#scanI').value || 1); };
 $('#scanLive').onclick = () => {
   if (scanLiveT) return scanStop();
-  if (!$('#scanRobot').value) return out('LiDAR scan', 'Add a robot first (left panel).');
+  if (!$('#scanRobot').value) return out('LiDAR scan', 'Add a robot first (Lists panel).');
   $('#scanLive').textContent = 'Stop live'; $('#scanLive').classList.add('primary'); scanLiveT = 1; scanLiveTick(true);
 };
 $('#scanOff').onclick = () => { scanStop(); S.ov.scan = null; $('#scanInfo').replaceChildren(); draw(); };

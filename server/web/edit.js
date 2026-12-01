@@ -85,7 +85,7 @@ function edShow(r) {
   edPanel(); refreshMarks(); draw();
 }
 async function edStart() {
-  const base = $('#selMap').value; if (!base) return out('Edit', 'Choose a map first (Map, on the Tools tab or the list on the left).');
+  const base = $('#selMap').value; if (!base) return out('Edit', 'Choose a map first (Map, on the Tools tab or the Lists panel).');
   try { toast('preparing a copy of ' + base + ' …'); S.ed = null; edShow(await post('/api/edit/start', { base })); S.ov = { finds: S.ov.finds, hi: S.ov.hi }; if (!$('#edName').value) $('#edName').value = base.replace(/_AMR-\d+_\d{8}-\d{4}$/, '') + '_edit'; toast(''); } catch (e) { out('Edit', e.message); }
 }
 async function edOp(op) {

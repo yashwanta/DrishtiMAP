@@ -119,7 +119,7 @@ first trial. The app turns that method into buttons, so the next case takes hour
 | Find what is wrong | **Detect with Recording**, **Detect (map file only)** | every finding marked on the map: jumps, low wall match, feature lines on paths, broken links |
 | Something is wrong at a place | **Guided** tab | eight steps from "which robots, where, when" to a fixed map tried on one AMR; saved as a case |
 | A robot stopped or was off position earlier | **What happened?** (Tools tab, Past event) | the trip from the fleet manager's history: stops, jumps, relocalisations, errors, connection stalls; the same place for every other robot; Wi-Fi events. Read-only |
-| Are all robots on the same map | **Check maps on all robots** (left panel) | each robot's current map and checksum, the ones that differ flagged; optional download |
+| Are all robots on the same map | **Check maps on all robots** (Lists panel) | each robot's current map and checksum, the ones that differ flagged; optional download |
 | Change a map by hand | **Edit** tab | delete feature lines, erase / move / take walls, set path direction or speed, move / add / delete stations and paths; saved as a checked candidate |
 | See the LiDAR data | **LiDAR · what each scanner sees** (Tools tab) | one scan at a time from a recording, or live from a robot; each scanner in its own colour with the height of its scan plane |
 | Learn the method | **Help** (top right) | 11 work instructions (WI) and 9 knowledge-base articles (KB), also readable by the assistant |

@@ -42,7 +42,7 @@ map file, and checks it before any robot sees it. An AI model is optional; every
 | `app` | workspace, job runner, the tools (`tools.go`, `tools2.go`, `scan.go`), key storage |
 | `ai` | Claude (official Go SDK v2) and OpenAI-compatible connections, system prompt, connection test |
 | `help` | help articles (Markdown, embedded) |
-| `server` | local server on 127.0.0.1 + `web\` front end (`app.js`, `edit.js`, `scan.js`) |
+| `server` | local server on 127.0.0.1 + `web\` front end (`app.js`, `edit.js`, `scan.js`, `panel.js`). `panel.js`: the floating Lists panel (`#left`); its place, size and tab state are in `workspace\ui.json` (`app\ui.go`, `/api/ui`). Page test `tests\floatpanel.js`: run twice on a throw-away workspace with one map, restarting the program in between |
 | `build\mklogo` | cuts icon and header logo out of `NOC-LOGO4.png` |
 | `tests` | `e2e.js`, `e2e_edit.js`, `ui.js` (headless Edge), `reference\` (original v5 build outputs) |
 | `workspace` | site maps, recordings, candidates, `robots.json` (not in git) |

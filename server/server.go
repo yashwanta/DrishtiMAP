@@ -204,6 +204,19 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		jsonOut(w, map[string]bool{"ok": true})
+	case "/api/ui":
+		if r.Method == "POST" {
+			var q app.UI
+			if err := body(r, &q); err != nil {
+				fail(w, 400, err)
+				return
+			}
+			if err := a.SaveUI(q); err != nil {
+				fail(w, 400, err)
+				return
+			}
+		}
+		jsonOut(w, a.UI())
 	case "/api/cases":
 		jsonOut(w, map[string]any{"cases": a.Cases()})
 	case "/api/case":

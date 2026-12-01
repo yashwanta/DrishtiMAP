@@ -353,7 +353,7 @@ $('#tab-guided').addEventListener('click', async ev => {
     case 'trialjudge': { G.trialDrive = $('#gTrialDrive').value; const r = await gRun('trial_result', { drive: G.trialDrive, box: G.box, before: R().typical || 0 }); if (!r) return; out('trial result', r.summary); G.trial = r.data; gRender(); return gSave(); }
     case 'fleet': { const r = await gRun('fleet_maps', {}); if (!r) return; out('maps on all robots', r.summary); const rows = r.data.rows || [], up = rows.filter(x => x.ok).length; G.fleet = { total: rows.length, up, same: G.candMd5 ? (r.summary.match(new RegExp(G.candMd5.slice(0, 8), 'g')) || []).length : 0 }; gRender(); return gSave(); }
     case 'after': { const r = await gRun('area_report', { box: G.box, hours: +$('#gAfterH').value }); if (!r) return; out('area report, after', r.summary); const p = r.data.report; G.after = { passes: p.passes, typical: p.typical, bad: p.bad, verdict: p.verdict }; G.afterPoints = r.data.points; gRender(); return gSave(); }
-    case 'close': G.status = 'closed'; await gSave(); toast('Case closed. It stays in the list on the left.'); return;
+    case 'close': G.status = 'closed'; await gSave(); toast('Case closed. It stays in the Lists panel.'); return;
   }
 });
 function gWaitBox() { const t = setInterval(() => { if (S.draw.mode !== 'box') { clearInterval(t); const b = S.draw.box; if (b) { G.box = [Math.min(b[0], b[2]), Math.min(b[1], b[3]), Math.max(b[0], b[2]), Math.max(b[1], b[3])].map(v => +v.toFixed(2)); S.draw.box = null; if (G.step === 0) { G.robot = $('#gRobot').value.trim(); } else if (G.step === 4) { G.candName = $('#gName').value.trim(); } gRender(); } } }, 200); }

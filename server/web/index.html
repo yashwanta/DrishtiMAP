@@ -21,6 +21,8 @@
 <div id="gSteps"></div>
 <main>
   <aside id="left">
+    <div id="leftBar" title="Drag to move. Drag the bottom right corner to resize."><b>Lists</b><span class="grow"></span><button id="leftMin" type="button" class="mini" title="Shrink to a small tab">–</button></div>
+    <div id="leftBody">
     <h3>Cases <small>guided investigations</small></h3><ul id="caseList"></ul>
     <h3>Maps</h3><ul id="mapsList"></ul>
     <h3>Candidates <small>built here, not on any robot</small></h3><ul id="candList"></ul>
@@ -28,6 +30,7 @@
     <h3>Robots <small>read-only</small> <button id="addRobot" class="mini" title="Add robots">+</button></h3><ul id="robotList"></ul>
     <div class="fleet"><button id="fleetBtn" title="Ask every robot which map it is using now and show which ones differ (read-only)">Check maps on all robots</button>
       <label class="row" title="Copy each different map into this workspace so it can be compared"><input type="checkbox" id="fleetGet">download the different ones</label></div>
+    </div>
   </aside>
   <section id="centre">
     <div id="toolbar">
@@ -50,7 +53,7 @@
     <div id="canvasWrap"><canvas id="cv"></canvas>
       <div id="legend"></div><div id="coords"></div></div>
     <div id="outBar"><b id="outTitle">Output</b><span id="progWrap" class="hidden"><progress id="prog" max="1" value="0"></progress><span id="progNote"></span><button id="stopJob" class="mini">Stop</button></span><span class="grow"></span><button id="saveOut" class="mini">Save text</button></div>
-    <pre id="out">Pick a map on the left to see it. Pick a recording and a map, then use Tools on the right.</pre>
+    <pre id="out">Pick a map in the Lists panel to see it. Pick a recording and a map, then use Tools on the right.</pre>
   </section>
   <aside id="right">
     <div class="tabs"><button data-tab="guided" class="on">Guided</button><button data-tab="tools">Advanced</button><button data-tab="edit">Edit</button><button data-tab="chat">Assistant</button></div>
@@ -60,7 +63,7 @@
         <label>Map<select id="selMap"></select></label>
         <label>Second map<select id="selMap2"></select></label>
         <label class="row">Samples <input id="from" type="number" min="1" placeholder="from"> <input id="to" type="number" min="1" placeholder="to"></label></div>
-      <p class="ex"><b>Example:</b> Recording = a drive you recorded, such as <code>amr06_loop_nov13</code>; Map = the map to test, such as <code>PLANTMAP_v5c</code>; Second map empty; Samples empty = the whole drive. Samples <code>40</code> to <code>262</code> = only that part of the drive. <b>Lists empty on a new PC?</b> Nothing comes with the program: get the map with <b>map</b> and a recording with <b>rec</b> on a robot in the left panel (steps below), or copy a recording folder from another PC into <i>drives</i> in the workspace folder.</p>
+      <p class="ex"><b>Example:</b> Recording = a drive you recorded, such as <code>amr06_loop_nov13</code>; Map = the map to test, such as <code>PLANTMAP_v5c</code>; Second map empty; Samples empty = the whole drive. Samples <code>40</code> to <code>262</code> = only that part of the drive. <b>Lists empty on a new PC?</b> Nothing comes with the program: get the map with <b>map</b> and a recording with <b>rec</b> on a robot in the Lists panel (steps below), or copy a recording folder from another PC into <i>drives</i> in the workspace folder.</p>
 
       <h4>0 · Detect</h4>
       <p>Lists everything that looks wrong and marks it on the map. With a <b>Recording</b> it also finds jumps and low wall match.</p>
@@ -70,7 +73,7 @@
       <div class="how"><b>How to get a recording</b> (example: AMR-03, east loop)
         <ol>
           <li>This PC must be on the robot network.</li>
-          <li>Left panel, <b>Robots</b>: point at <b>AMR-03</b> and press <b>rec</b>. Robot not listed? Press <b>+</b> and type <code>AMR-03 10.0.0.27</code> (name, space, robot IP).</li>
+          <li>Lists panel, <b>Robots</b>: point at <b>AMR-03</b> and press <b>rec</b>. Robot not listed? Press <b>+</b> and type <code>AMR-03 10.0.0.27</code> (name, space, robot IP).</li>
           <li>Recording name: <code>amr03_east_loop</code>. Stop after: <code>15</code> minutes. Press <b>Start recording</b>.</li>
           <li>Drive the robot through the trouble spot: start 15 m before it, end 15 m past it.</li>
           <li>Click the red <b>REC</b> badge at the top to stop.</li>
@@ -172,7 +175,7 @@
       <div class="sel"><label>Model<select id="selProv"></select></label>
         <button id="connBtn">Connect a model (API key) …</button>
         <p class="note">The model receives only the text results of the tools, not your map or laser files<span id="localNote"></span>.</p>
-        <p class="ex"><b>Example:</b> connect a model first, then ask, with your own map and recording names from the left panel, “What is wrong with PLANTMAP_v5? Use recording amr06_loop_nov13.” or “Compare PLANTMAP_v5c with PLANTMAP_v5 and tell me if it is ready for a trial.” It runs the same tools and explains the result.</p></div>
+        <p class="ex"><b>Example:</b> connect a model first, then ask, with your own map and recording names from the Lists panel, “What is wrong with PLANTMAP_v5? Use recording amr06_loop_nov13.” or “Compare PLANTMAP_v5c with PLANTMAP_v5 and tell me if it is ready for a trial.” It runs the same tools and explains the result.</p></div>
       <div id="chatLog"></div>
       <div id="chatIn"><textarea id="chatText" rows="3" placeholder="Ask about a map or recording, e.g. “Where does the live map make robots jump, and why?”"></textarea>
         <div class="row"><button id="chatSend">Send</button><button id="chatStop" class="hidden">Stop</button><span class="grow"></span><button id="chatNew" class="mini">New chat</button></div></div>
@@ -187,5 +190,6 @@
 <script src="edit.js"></script>
 <script src="scan.js"></script>
 <script src="guided.js"></script>
+<script src="panel.js"></script>
 </body>
 </html>

@@ -228,7 +228,7 @@ function dialog(title, bodyEl, okText, onOk) {
   const d = $('#dlg'); d.onclose = async () => { if (d.returnValue === 'ok' && onOk) { try { await onOk(); } catch (e) { out(title, e.message); } } }; d.returnValue = ''; d.showModal();
 }
 const field = (label, props) => { const i = el(props && props.tag || 'input', props || {}); return [el('label', {}, label, i), i]; };
-$('#wsBtn').onclick = () => { const [l, i] = field('Workspace folder (maps, candidates, drives and results are kept inside it)', { value: S.state.workspace }); dialog('Workspace', l, 'Use this folder', async () => { await post('/api/workspace', { path: i.value.trim() }); S.A = S.B = null; S.ov = {}; S.drive = ''; await refresh(); loadChat(true); draw(); }); };
+$('#wsBtn').onclick = () => { const [l, i] = field('Workspace folder (maps, candidates, drives and results are kept inside it)', { value: S.state.workspace }); dialog('Workspace', l, 'Use this folder', async () => { await post('/api/workspace', { path: i.value.trim() }); S.A = S.B = null; S.ov = {}; S.drive = ''; await refresh(); panelLoad(); loadChat(true); draw(); }); };
 $('#openBtn').onclick = () => post('/api/open', { what: '' });
 $('#importBtn').onclick = () => $('#importFile').click();
 $('#importFile').onchange = async e => { for (const f of e.target.files) { try { toast('importing ' + f.name + ' …'); await api('/api/upload?name=' + encodeURIComponent(f.name), { method: 'POST', body: f }); } catch (err) { out('Import', err.message); } } e.target.value = ''; toast(''); refresh(); };
