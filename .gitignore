@@ -16,3 +16,6 @@ shot*.png
 .claude/settings.local.json
 CLAUDE.local.md
 preview/
+
+# Screenshots and notes from plants (plant names, robot addresses). Never commit.
+Troubleshooting/

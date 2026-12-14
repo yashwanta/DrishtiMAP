@@ -8,6 +8,20 @@ To publish a version: change `Version` in `app\app.go`, add a section at the top
 `## <version> · <date> · by <your GitHub name>`, commit, then push a tag `v<version>`. GitHub builds the
 exe and publishes the release by itself, with your name and the list of commits on the release page.
 
+## 1.11.0 · 2026-12-07 · by yashwanta
+
+- **Map size: is the map too large?** New button on the Advanced tab (section 5) and new tool
+  `map_size` for the Assistant. For a map that RoboShop cannot save, or that a robot refuses on Push Map
+  with `{40052} map is too large`: import the file and press the button. It gives a verdict against real
+  maps (the largest known to load on a robot, and one a robot refused), shows how tightly the dots are
+  packed beside a map that works, and lists and draws the eight fullest 10 m squares, so you know where
+  to erase first. With a Second map the two are shown side by side.
+- **Detect** now reports a map that is too large, or packed far tighter than a map that works.
+- **Help: KB-10** explains the limit as far as it is known, why a map gets this large, why map stitching
+  does not help, and what to do. The Assistant reads it before answering a size question.
+- The exact limit is not published. The program says "not known" between the two figures it has and
+  does not decide which dots are clutter: a person does.
+
 ## 1.10.1 · 2026-12-01 · by yashwanta
 
 - **"Join a site" is back for a plant that has no server yet.** It gives the AMR Health server to

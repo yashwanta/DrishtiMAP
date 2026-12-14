@@ -10,7 +10,7 @@ DRISHTI Map is a Windows desktop app (one exe, Go + WebView2 window, HTML/JS scr
 why a SEER / RoboShop AMR laser map (`.smap`) makes robots jump or lose position, builds a corrected
 map file, and checks it before any robot sees it. An AI model is optional; every tool works without one.
 
-- User guide: `README.md`. In-app help: `help\docs\` (WI-01..08 work instructions, KB-01..09 knowledge base).
+- User guide: `README.md`. In-app help: `help\docs\` (WI-01..08 work instructions, KB-01..10 knowledge base).
 - Shipping package: `release\DRISHTI-Map-<version>.zip` (exe + READ ME FIRST.txt).
 
 ## Rules that must not be broken
@@ -35,6 +35,7 @@ map file, and checks it before any robot sees it. An AI model is optional; every
 |---|---|
 | `smap` | `.smap` reader/writer that keeps every field and key order (round trip is byte-identical) |
 | `mapedit` | move region, merge box, hand edits (`edit.go`), checks (`check.go`), compare, detector (`detect.go`) |
+| map size | `mapedit\size.go` (`MeasureSize`, `SizeLevel`): tool `map_size`, button "Map size: too large?" on the Advanced tab, a `size` finding in Detect, help `KB-10`. The verdict rests on real maps only (constants at the top of `size.go`): fleet map 422,207 dots, largest map found on a robot 616,232, a map refused with `{40052} map is too large` 2,050,784 (firmware 2.4.2.22). The exact limit is not known; the refused map itself has not been seen (only its RoboShop figures). `TestSizeAllRealMaps` prints the figures of every real map |
 | `lasertrack` | laser track, stretch replay, rigid fit, pieces, measure turn, per-scanner scans (`scan.go`) |
 | `seer` | read-only robot client |
 | guided workflow | `server\web\guided.js` (eight steps, cases), `fleet\area.go` (area verdict), `app\area.go` + `app\evidence.go` (tools `area_report`, `box_evidence`, `trial_result`, cases). Page tests: `tests\guided_flow.js` (box fix must stop at Build), `tests\guided_piece.js` (the reference piece move: turn about 2 deg, seam repair, 0 jumps). `app\arm.go`: armed recording, evidence sources. `fleet\scans.go` + `app\scans.go`: laser scans stored by AMR Health (sign-in kept DPAPI-encrypted in the user config, never in the workspace); stand-in server for tests `tests\health_standin.js` (serves real recorded replies), page test `tests\guided_scans.js`. Never round-trip `%APPDATA%\DRISHTI Map\config.json` through PowerShell `Set-Content`: it adds a BOM the app cannot read |

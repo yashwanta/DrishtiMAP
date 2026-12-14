@@ -32,6 +32,8 @@ const steps = {
     const r = await run('list_workspace', {}); console.log(r.summary);
     ok(r.data.maps.length >= 6 && r.data.drives.length >= 3, 'workspace lists maps and recordings');
     const i = await run('map_info', { map: LIVE }); ok(/421395c7/.test(i.summary) && i.data.stations === 394, 'map details: live map md5 and 394 stations');
+    const z = await run('map_size', { map: LIVE, compare: V5 }); console.log(z.summary);
+    ok(/VERDICT: the size is fine/.test(z.summary) && z.data.size.dots === 422207 && z.data.size.level === 'ok' && !z.data.size.dense && z.data.size.hot[0].dots === z.data.worksHot && /BESIDE/.test(z.summary), 'map size: the live map is fine, 422,207 dots, fullest square listed, second map beside it');
     const s = await run('stations', { map: LIVE, names: ['LM443', 'LM521'] }); console.log(s.summary); ok(/LM443/.test(s.summary), 'stations lookup');
   },
   async summary() {

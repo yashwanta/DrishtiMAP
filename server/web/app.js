@@ -196,6 +196,7 @@ function argsFor(tool) {
     case 'check_candidate': needM(); need2(); return { base: map2, candidate: map };
     case 'compare_maps': needM(); need2(); return { a: map2, b: map };
     case 'map_info': needM(); return { map };
+    case 'map_size': needM(); return { map, compare: map2 || undefined };
     case 'detect_static': needM(); return { map };
     case 'detect_problems': needM(); needD(); return { map, drive, from, to };
   }
@@ -212,6 +213,7 @@ async function go(tool) {
     if (tool === 'drive_summary') { S.ov = { track: d.track }; if (!S.A) toast('Pick a map to see the track on it.'); }
     if (tool === 'replay' || tool === 'rigid_fit') { if (!S.A || S.A.name !== args.map) await showMap(args.map); S.ov = { cloud: f32(d.cloud), rows: d.rows, jumps: (d.stretches || []).filter(s => s.Step >= 0.25) }; }
     if (tool.startsWith('detect_')) { if (!S.A || S.A.name !== args.map) await showMap(args.map); S.ov = { cloud: d.cloud ? f32(d.cloud) : null, rows: d.rows, jumps: (d.stretches || []).filter(s => s.Step >= 0.25), finds: d.findings || [], hi: (d.findings || []).filter(f => f.line).map(f => ({ l: f.line, c: f.level === 'fault' ? '#ff3b3b' : '#facc15', ring: true })) }; }
+    if (tool === 'map_size') { if (!S.A || S.A.name !== args.map) await showMap(args.map); const sq = ((d.size || {}).hot || []).slice(0, 8); S.ov = { hi: sq.flatMap(h => { const c = h.dots > d.worksHot ? '#ff3b3b' : '#facc15'; return [[h.x0, h.y0, h.x1, h.y0], [h.x1, h.y0, h.x1, h.y1], [h.x1, h.y1, h.x0, h.y1], [h.x0, h.y1, h.x0, h.y0]].map(l => ({ l, c })); }) }; }
     if (tool === 'measure_turn') { $('#th').value = d.th.toFixed(6); $('#tx').value = d.tx.toFixed(4); $('#ty').value = d.ty.toFixed(4); }
     if (tool === 'check_candidate') S.ov.hi = (d.nearLines || []).map(n => ({ l: [n.a.X, n.a.Y, n.b.X, n.b.Y], c: '#ff3b3b', ring: true }));
     if (tool === 'compare_maps') S.ov.hi = [...(d.linesOnlyA || []).map(l => ({ l, c: '#60a5fa' })), ...(d.linesOnlyB || []).map(l => ({ l, c: '#f5a623' }))];

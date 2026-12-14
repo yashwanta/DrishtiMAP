@@ -174,6 +174,22 @@ func Detect(m *smap.Map) []Finding {
 			out = append(out, Finding{Kind: "header", Level: "fault", Text: "the header bounds do not cover all wall dots", Fix: "any Build or Save in this app corrects the header"})
 		}
 	}
+	// 6 size: more wall dots than any map known to load on a robot, or packed far tighter
+	if n := len(m.Walls()); n > 0 {
+		mn, mx := m.Bounds()
+		per := float64(n) / math.Max((mx.X-mn.X)*(mx.Y-mn.Y), 1)
+		switch lv := SizeLevel(n); {
+		case lv == "too_large":
+			out = append(out, Finding{Kind: "size", Level: "fault", Text: fmt.Sprintf("the map is too large: %s wall dots. A robot refused a map of %s dots with \"{40052} map is too large\"", thousands(n), thousands(SizeRefusedDots)),
+				Fix: "Map size shows where the dots are; erase what is not fixed structure in RoboShop (KB-10)"})
+		case lv == "unknown":
+			out = append(out, Finding{Kind: "size", Level: "warn", Text: fmt.Sprintf("the map has %s wall dots, more than the largest map known to load on a robot (%s)", thousands(n), thousands(SizeHeldDots)),
+				Fix: "Map size shows where the dots are (KB-10)"})
+		case per > 3*SizeWorksPerM2:
+			out = append(out, Finding{Kind: "size", Level: "warn", Text: fmt.Sprintf("the wall dots are packed %.0f times as tightly as in a map that works (%.0f per m2 against %.0f)", per/SizeWorksPerM2, per, SizeWorksPerM2),
+				Fix: "Map size shows where the dots are (KB-10)"})
+		}
+	}
 	return out
 }
 

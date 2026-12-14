@@ -272,6 +272,41 @@ func init() {
 			return &Result{Summary: s, Data: i}, nil
 		}})
 
+	reg(&Tool{Name: "map_size", Desc: "Is a map too large for a robot, and where are its wall dots? Use it when RoboShop fails on Save, or a robot answers Push Map with \"{40052} map is too large\", or someone asks about a size limit. Reports the dot count and file size, a verdict against maps known to load and one a robot refused, how tightly the dots are packed beside a map that works, and the 10 m squares that hold the most dots (where to erase first). With compare: the same headline for a second map.",
+		Params: obj(pMap+`,"compare":{"type":"string","description":"optional second map to show beside it, for example the map the fleet runs today"},"squares":{"type":"integer","description":"how many 10 m squares to list (default 8)"}`, "map"),
+		Run: func(c *Ctx, args json.RawMessage) (*Result, error) {
+			var p struct {
+				Map, Compare string
+				Squares      int
+			}
+			if err := parse(args, &p); err != nil {
+				return nil, err
+			}
+			m, err := c.App.Map(p.Map)
+			if err != nil {
+				return nil, err
+			}
+			if p.Squares <= 0 {
+				p.Squares = 8
+			}
+			s := mapedit.MeasureSize(m)
+			txt := s.Text(p.Map, p.Squares)
+			data := map[string]any{"map": p.Map, "size": s, "worksHot": mapedit.SizeWorksHot}
+			if p.Compare != "" && p.Compare != p.Map {
+				m2, err := c.App.Map(p.Compare)
+				if err != nil {
+					return nil, err
+				}
+				s2 := mapedit.MeasureSize(m2)
+				txt += fmt.Sprintf("\nBESIDE %s\n  %s: %s\n  %s: %s\n", p.Compare, p.Map, s.Headline(), p.Compare, s2.Headline())
+				if s2.Dots > 0 {
+					txt += fmt.Sprintf("  %s has %.1f times the dots of %s\n", p.Map, float64(s.Dots)/float64(s2.Dots), p.Compare)
+				}
+				data["compare"] = s2
+			}
+			return &Result{Summary: txt, Data: data}, nil
+		}})
+
 	reg(&Tool{Name: "stations", Desc: "Positions of stations on a map: by name, inside a box, or inside a polygon. Use it to choose a region or to read where a station is.",
 		Params: obj(pMap+`,"names":{"type":"array","items":{"type":"string"}},"box":{"type":"array","items":{"type":"number"},"description":"[x0,y0,x1,y1]"},`+pRegion, "map"),
 		Run: func(c *Ctx, args json.RawMessage) (*Result, error) {
