@@ -34,6 +34,7 @@ DRISHTI Map finds out why a laser map makes robots jump or lose their position, 
 | How was the reference map fixed? | [[KB-03]] |
 | See what the LiDAR measures, and at what height | [[KB-09]] |
 | RoboShop cannot save the map, or the robot says `map is too large` | [[KB-10]] |
+| Who pushed the map to the fleet manager, and when? | [[KB-11]] |
 
 ## The method in six lines
 

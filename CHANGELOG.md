@@ -8,6 +8,23 @@ To publish a version: change `Version` in `app\app.go`, add a section at the top
 `## <version> · <date> · by <your GitHub name>`, commit, then push a tag `v<version>`. GitHub builds the
 exe and publishes the release by itself, with your name and the list of commits on the release page.
 
+## 1.12.0 · 2026-12-15 · by yashwanta
+
+- **Who pushed the map?** New button on the Advanced tab (section 5) and new tool `map_pushes` for the
+  Assistant. It lists every upload of the map to the fleet manager, newest first, with the devices that
+  were connected at that moment: address, MAC when the device is on the plant network, and since when
+  it was connected. One device means it sent the map; several means one of them did.
+- It ends with a count of how often each device was present, so you know which one to ask about first.
+- **Device list.** Put `devices.json` in the workspace folder (MAC or address, name, owner) and the
+  list shows names and owners instead of numbers. The file stays on your PC.
+- The fleet manager keeps no user for a map upload, so the answer is a device, not a login. It is read
+  from the AMR Health server; nothing is asked of the fleet manager or of a robot. It needs the scene
+  recorder on the fleet manager.
+- **The newest map is selected when the program opens**, instead of the first one in the alphabet.
+- **New logo**: the shield and eye, in the window header and as the program icon.
+- **Help: KB-11** explains where the answer comes from, how to read it, and how to get from a device to
+  a person.
+
 ## 1.11.0 · 2026-12-07 · by yashwanta
 
 - **Map size: is the map too large?** New button on the Advanced tab (section 5) and new tool

@@ -1,4 +1,4 @@
-// mklogo cuts the DRISHTI "D" emblem out of NOC-LOGO4.png, makes the dark background transparent and
+// mklogo cuts the DRISHTI shield-and-eye emblem out of the logo picture in the Logo folder, rounds its corners and
 // writes the window icon (build/icon.ico) and the header logo (server/web/logo.png).
 //
 //	go run ./build/mklogo            (run from the project folder)
@@ -11,14 +11,17 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"math"
 	"os"
 )
 
-// the emblem inside the 1408 x 768 picture: a square around the D
-const cx, cy, half = 705, 355, 262
+// the emblem inside the 1536 x 1024 picture: a square around the shield
+const source = "Logo/Drishti Sleek Neon Eye Logo.png"
+
+const cx, cy, half = 768, 380, 326
 
 func main() {
-	f, err := os.Open("NOC-LOGO4.png")
+	f, err := os.Open(source)
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)
@@ -43,7 +46,22 @@ func main() {
 			if B > m {
 				m = B
 			}
-			a := (m - 26) / 46
+			// The shield is dark inside, so the dark background cannot be keyed out: keep the
+			// picture as a dark tile with rounded corners (soft edge), which reads on any taskbar.
+			_ = m
+			rad := float64(side) * 0.18
+			dx, dy := 0.0, 0.0
+			if fx := float64(x) + 0.5; fx < rad {
+				dx = rad - fx
+			} else if fx > float64(side)-rad {
+				dx = fx - (float64(side) - rad)
+			}
+			if fy := float64(y) + 0.5; fy < rad {
+				dy = rad - fy
+			} else if fy > float64(side)-rad {
+				dy = fy - (float64(side) - rad)
+			}
+			a := rad - math.Sqrt(dx*dx+dy*dy) + 0.5
 			if a < 0 {
 				a = 0
 			}

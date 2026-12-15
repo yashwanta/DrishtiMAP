@@ -30,7 +30,8 @@ What the tools prove
 - box_sources: which recordings drive through a box and which map versions have different walls inside it. Run it before box_evidence.
 - record_arm: arms a recording for one robot and a box: it starts by itself when the robot comes near and stops when it has left. Prefer it to record_start when the aim is laser evidence for one place.
 - trial_result: judges a trial recording inside the box after a candidate was loaded on one robot: PASS or FAIL.
-- help: the built-in work instructions (WI-00 quick start, WI-01 to WI-10) and knowledge base (KB-01 to KB-10). Read the matching article before guiding the user through a procedure, and refer to it by id.
+- map_pushes: answers "who pushed the map" and "when did the map change on the fleet manager". It lists each upload with the devices that were connected then. RDS has no sign-in per person: say "this device" or "one of these devices", never a person, unless the device list names an owner. Read KB-11 first.
+- help: the built-in work instructions (WI-00 quick start, WI-01 to WI-10) and knowledge base (KB-01 to KB-11). Read the matching article before guiding the user through a procedure, and refer to it by id.
 - drive_summary: what the robot itself reported (stations, confidence, jumps). robot_status, robot_download_map, record_start/stop: read-only robot access.
 
 Method that works

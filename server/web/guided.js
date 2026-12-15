@@ -47,7 +47,7 @@ function gRender() {
   if (!G) G = gNew();
   $('#gSteps').replaceChildren(...GSTEPS.map((s, k) => { const d = el('div', { className: 'st ' + (k === G.step ? 'on' : k <= G.reached ? 'done' : 'off') }, el('span', { className: 'n', textContent: k < G.step || (k <= G.reached && k !== G.step) ? '✓' : k + 1 }), s); if (k <= G.reached) d.onclick = () => gGo(k); return d; }));
   const p = $('#tab-guided'); p.innerHTML = [gS1, gS2, gS3, gS4, gS5, gS6, gS7, gS8][G.step](); p.scrollTop = 0;
-  if (G.step === 0) { const m = $('#gMap'); m.replaceChildren(...allMaps().map(n => el('option', { value: n, textContent: n }))); m.value = G.map || (S.A && S.A.name) || m.value; G.map = m.value; m.onchange = () => { G.map = m.value; showMap(m.value); }; $('#gRobot').value = G.robot || ''; $('#gFrom').value = G.from || ''; $('#gTo').value = G.to || ''; }
+  if (G.step === 0) { const m = $('#gMap'); m.replaceChildren(...allMaps().map(n => el('option', { value: n, textContent: n }))); m.value = G.map || (S.A && S.A.name) || newestMap() || m.value; G.map = m.value; m.onchange = () => { G.map = m.value; showMap(m.value); }; $('#gRobot').value = G.robot || ''; $('#gFrom').value = G.from || ''; $('#gTo').value = G.to || ''; }
   gOverlay();
   if (G.step === 3 && !G.src && !gBusy && G.box && G.map) gSources();
 }

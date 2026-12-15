@@ -78,11 +78,17 @@ async function refresh() {
   });
   const all = [...S.ws.maps, ...S.ws.candidates].map(m => m.name);
   const fill = (sel, items, blank) => { const v = sel.value; sel.replaceChildren(...(blank ? [el('option', { value: '', textContent: '—' })] : []), ...items.map(n => el('option', { value: n, textContent: n }))); if (items.includes(v) || (blank && v === '')) sel.value = v; };
-  fill($('#selMap'), all); fill($('#selMap2'), all, true); fill($('#selAnchor'), all, true); fill($('#selDrive'), S.ws.drives.map(d => d.name)); fill($('#scanRobot'), S.ws.robots.map(r => r.name)); $('#histRobots').replaceChildren(...S.ws.robots.map(r => el('option', { value: r.name })));
+  const hadMap = all.includes($('#selMap').value);
+  fill($('#selMap'), all);
+  // nothing chosen yet: start on the newest map (by file time), not the first in the alphabet
+  if (!hadMap && !S.A && all.length) $('#selMap').value = newestMap();
+  fill($('#selMap2'), all, true); fill($('#selAnchor'), all, true); fill($('#selDrive'), S.ws.drives.map(d => d.name)); fill($('#scanRobot'), S.ws.robots.map(r => r.name)); $('#histRobots').replaceChildren(...S.ws.robots.map(r => el('option', { value: r.name })));
   if (S.drive) $('#selDrive').value = S.drive; else S.drive = $('#selDrive').value;
   const ps = $('#selProv'); ps.replaceChildren(...S.state.providers.flatMap(p => (p.models && p.models.length ? p.models : [p.model]).map(m => el('option', { value: p.id + '|' + (m || ''), textContent: p.name + (m ? ' · ' + m : '') + (p.hasKey || /127\.0\.0\.1|localhost/.test(p.baseUrl) ? '' : ' (no key yet)') }))));
   const ap = S.state.providers.find(x => x.id === S.state.active); ps.value = ap ? ap.id + '|' + (ap.model || '') : ps.value; if (!ps.value && ps.options.length) ps.selectedIndex = 0; provNote();
 }
+// the map file saved last (maps and candidates together); '' when the workspace has none
+function newestMap() { const all = S.ws ? [...S.ws.maps, ...S.ws.candidates] : []; return all.length ? all.reduce((a, b) => ((b.modified || '') > (a.modified || '') ? b : a)).name : ''; }
 function refreshMarks() { for (const li of $$('#driveList li')) li.classList.toggle('on', li.querySelector('.nm') && li.querySelector('.nm').textContent === S.drive); for (const li of $$('#mapsList li,#candList li')) { const n = li.querySelector('.nm'); if (!n) continue; li.classList.toggle('on', !!S.A && S.A.name === n.textContent); li.classList.toggle('on2', !!S.B && S.B.name === n.textContent); } }
 function provNote() { const p = (S.state.providers || []).find(x => x.id === $('#selProv').value.split('|')[0]); $('#localNote').textContent = p && /127\.0\.0\.1|localhost/.test(p.baseUrl) ? '. This model runs on this PC; nothing leaves it' : ''; }
 
